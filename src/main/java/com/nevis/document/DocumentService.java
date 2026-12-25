@@ -4,18 +4,20 @@ import com.nevis.client.ClientNotFoundException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
-import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class DocumentService {
+class DocumentService {
 
     private final JdbcClient jdbc;
+    private final DocumentSearch search;
 
-    DocumentService(JdbcClient jdbc) {
+    DocumentService(JdbcClient jdbc, DocumentSearch search) {
         this.jdbc = jdbc;
+        this.search = search;
     }
 
     /**
@@ -23,9 +25,10 @@ public class DocumentService {
      *
      * @throws ClientNotFoundException if there is no such client
      */
+    @Transactional
     Document create(UUID clientId, CreateDocumentRequest request) {
         // Selecting from clients inserts nothing if the client doesn't exist.
-        return jdbc.sql("""
+        var document = jdbc.sql("""
                 insert into documents (client_id, title, content)
                 select id, :title, :content from clients where id = :clientId
                 returning *""")
@@ -35,6 +38,8 @@ public class DocumentService {
                 .query(DocumentService::toDocument)
                 .optional()
                 .orElseThrow(() -> new ClientNotFoundException(clientId));
+        search.add(document);
+        return document;
     }
 
     /** @throws DocumentNotFoundException if this client has no such document */
@@ -55,11 +60,6 @@ public class DocumentService {
      */
     DocumentSummary summary(UUID clientId, UUID id) {
         throw new UnsupportedOperationException("Not implemented yet");
-    }
-
-    /** Documents that match by meaning, keywords or the term list, best first. Each document appears once. */
-    public List<DocumentMatch> search(String query, int limit) {
-        return List.of(); // Not implemented yet. Doesn't throw, so client search keeps working.
     }
 
     private static Document toDocument(ResultSet row, int rowNumber) throws SQLException {

@@ -110,10 +110,10 @@ class DocumentSearchTests {
         upload("Yearly letter", filler + "Early repayment charges apply to the mortgage.\n\n" + filler);
 
         // The title belongs to every passage, so every passage matches.
-        assertFindsDocuments(search("yearly letter"), "Yearly letter");
+        assertFindsFirstAndOnce(search("yearly letter"), "Yearly letter");
 
         var result = search("early repayment charges");
-        assertFindsDocuments(result, "Yearly letter");
+        assertFindsFirstAndOnce(result, "Yearly letter");
         assertThat(result).bodyJson().extractingPath("$[0].snippet").asString()
                 .contains("Early repayment charges")
                 .hasSizeLessThan(filler.length());
@@ -139,6 +139,12 @@ class DocumentSearchTests {
         assertThat(result).hasStatusOk();
         assertThat(result).bodyJson().extractingPath("$[*].document.title").asArray()
                 .containsExactly((Object[]) titles);
+    }
+
+    /** Allows weaker matches after the expected document. */
+    private static void assertFindsFirstAndOnce(MvcTestResult result, String title) {
+        assertThat(result).bodyJson().extractingPath("$[*].document.title").asArray()
+                .startsWith(title).containsOnlyOnce(title);
     }
 
     private void upload(String title, String content) {

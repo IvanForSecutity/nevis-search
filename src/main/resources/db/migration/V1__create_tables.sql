@@ -28,7 +28,8 @@ create table documents (
 
 -- Documents are searched by passage. The title is part of both embedding and keywords,
 -- but not of content, which is what search results show as the snippet.
--- There is no index on embedding on purpose: vector search is exact.
+-- There are no indexes on embedding and keywords on purpose: search compares the query with every passage,
+-- so that no close match is missed.
 create table document_passages (
     id          uuid        primary key default uuidv7(),
     document_id uuid        not null references documents (id),
@@ -38,5 +39,3 @@ create table document_passages (
     keywords    tsvector    not null,
     unique (document_id, position)
 );
-
-create index document_passages_keywords on document_passages using gin (keywords);

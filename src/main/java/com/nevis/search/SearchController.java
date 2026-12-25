@@ -1,7 +1,7 @@
 package com.nevis.search;
 
 import com.nevis.client.ClientService;
-import com.nevis.document.DocumentService;
+import com.nevis.document.DocumentSearch;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -15,9 +15,9 @@ import org.springframework.web.bind.annotation.RestController;
 class SearchController {
 
     private final ClientService clients;
-    private final DocumentService documents;
+    private final DocumentSearch documents;
 
-    SearchController(ClientService clients, DocumentService documents) {
+    SearchController(ClientService clients, DocumentSearch documents) {
         this.clients = clients;
         this.documents = documents;
     }

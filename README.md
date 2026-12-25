@@ -60,7 +60,7 @@ A client has many documents, and a document is split into passages, because the 
 | --- | --- | --- |
 | `clients` | `id`, `first_name`, `last_name`, `email`, `description`, `social_links` | Unique email, ignoring case. A trigram index over name, email and description finds parts of words, so "NevisWealth" matches `john.doe@neviswealth.com` |
 | `documents` | `id`, `client_id`, `title`, `content`, `created_at`, `summary` | Belongs to a client. `summary` stays empty until first requested |
-| `document_passages` | `id`, `document_id`, `position`, `content`, `embedding`, `keywords` | Used only for search. `embedding` holds 384 numbers for meaning, `keywords` is the full-text index. Each passage includes the document title |
+| `document_passages` | `id`, `document_id`, `position`, `content`, `embedding`, `keywords` | Used only for search. `embedding` holds 384 numbers for meaning, `keywords` holds the words for full-text search. Each passage includes the document title |
 
 The term list is a configuration file in the service, not a table.
 
@@ -77,6 +77,8 @@ I compared both by padding the sample documents with neutral text. The table sho
 | About 2,100 words | 13 | 26 |
 
 The passages result doesn't change with length because the longer versions repeat the same neutral text. Real long documents would be harder.
+
+Passages are at most 500 characters and end at a paragraph or sentence where possible. In the same test with documents of about 550 words, this found 26 queries, while 1,000 characters found 22 and returned more wrong documents.
 
 The best-matching passage also becomes the snippet in search results. The cost is one more table and a small text splitter.
 
