@@ -1,5 +1,139 @@
 # nevis-search
-Nevis Home Assignment
+Nevis Home Assignment: an API for wealth advisors to store clients and their documents, and to search both.
+
+- [Run it](#run-it)
+- [Try it](#try-it)
+- [Endpoints](#endpoints)
+- [Tests](#tests)
+- [Tech decisions](#tech-decisions)
+- [Design decisions](#design-decisions)
+
+## Run it
+
+You need Docker, with ports 8080 and 5432 free.
+
+```bash
+docker compose up --build
+```
+
+The API is ready at `http://localhost:8080` when the log says `Started NevisSearchApplication`. The first start takes longer, because it downloads the dependencies.
+
+- **Other ports:** set `APP_PORT` or `DB_PORT`, e.g. `APP_PORT=8081 docker compose up --build`.
+- **Summaries (optional):** they need a Claude API key. Put `ANTHROPIC_API_KEY=your-key` in a file named `.env` in this folder. Everything else works without it.
+- **Start over with an empty database:** `docker compose down -v`.
+
+## Try it
+
+The database starts empty, so first add a client:
+
+```bash
+curl localhost:8080/clients -H 'Content-Type: application/json' \
+  -d '{"first_name": "John", "last_name": "Doe", "email": "john.doe@neviswealth.com", "description": "Plans to retire in 2030"}'
+```
+
+Copy the `id` from the response, and add two documents to this client:
+
+```bash
+CLIENT_ID=paste-the-id-here
+```
+
+```bash
+curl localhost:8080/clients/$CLIENT_ID/documents -H 'Content-Type: application/json' \
+  -d '{"title": "Electricity bill, March", "content": "Utility bill issued by Northern Power to John Doe, 12 High Street, Leeds."}'
+```
+
+```bash
+curl localhost:8080/clients/$CLIENT_ID/documents -H 'Content-Type: application/json' \
+  -d '{"title": "Last will and testament", "content": "I leave my house to my wife and the remainder of my estate to my two children."}'
+```
+
+### Find a client by part of the email
+
+```bash
+curl 'localhost:8080/search?q=NevisWealth'
+```
+
+```json
+[
+  {
+    "type": "client",
+    "client": {
+      "id": "01a2ad0a-2740-7a85-8fa7-7b072e3071d8",
+      "first_name": "John",
+      "last_name": "Doe",
+      "email": "john.doe@neviswealth.com",
+      "description": "Plans to retire in 2030",
+      "social_links": []
+    }
+  }
+]
+```
+
+### Find a document by a related term
+
+The bill contains neither "address" nor "proof".
+
+```bash
+curl 'localhost:8080/search?q=address%20proof'
+```
+
+```json
+[
+  {
+    "type": "document",
+    "document": {
+      "id": "01a2ad0a-27bd-7a1c-b92b-7667a9ec7055",
+      "client_id": "01a2ad0a-2740-7a85-8fa7-7b072e3071d8",
+      "title": "Electricity bill, March",
+      "created_at": "2026-12-25T11:50:53.629061Z"
+    },
+    "snippet": "Utility bill issued by Northern Power to John Doe, 12 High Street, Leeds."
+  }
+]
+```
+
+### More searches
+
+| Search | Result |
+| --- | --- |
+| `/search?q=who%20inherits%20the%20house` | The will, found by meaning |
+| `/search?q=retire` | John Doe, found by description |
+| `/search?q=quantum%20physics` | `[]` |
+| `/search?q=` | 400, see below |
+
+Errors use one format, `application/problem+json`:
+
+```json
+{
+  "detail": "Validation failed",
+  "status": 400,
+  "title": "Bad Request",
+  "errors": [{ "field": "q", "message": "must not be blank" }]
+}
+```
+
+## Endpoints
+
+| Endpoint | Purpose | Errors |
+| --- | --- | --- |
+| `POST /clients` | Create a client | 400, 409 if the email is taken |
+| `GET /clients/{id}` | Get a client | 400, 404 |
+| `POST /clients/{id}/documents` | Add a document to a client | 400, 404 |
+| `GET /clients/{id}/documents/{document_id}` | Get a document | 400, 404 |
+| `GET /clients/{id}/documents/{document_id}/summary` | Get a short summary, written by Claude | 400, 404, 503 if unavailable |
+| `GET /search?q=&limit=` | Search clients and documents. `limit` is 1 to 100 per type, 10 by default | 400 |
+
+The full API description is in [openapi.yaml](src/main/resources/static/openapi.yaml). The running service also serves it at `http://localhost:8080/openapi.yaml`, and you can open it in [Swagger Editor](https://editor.swagger.io).
+
+## Tests
+
+You need Java 25 and Docker, which runs a temporary Postgres for the tests.
+
+```bash
+./mvnw test
+```
+
+They cover the endpoints, validation and errors, and search with the real embedding model. The Claude API is replaced by a fake, so no key is needed.
 
 ## Tech decisions
 
