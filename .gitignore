@@ -25,3 +25,6 @@ replay_pid*
 
 # Maven build output
 target/
+
+# Local settings, such as API keys
+.env

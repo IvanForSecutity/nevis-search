@@ -16,3 +16,7 @@ spring:
 document-search:
   min-similarity: 0.63
   max-gap: 0.04
+
+# Summaries need an API key in the ANTHROPIC_API_KEY variable. Everything else works without it.
+summary:
+  model: claude-opus-5-6

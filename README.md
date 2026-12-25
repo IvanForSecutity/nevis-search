@@ -89,7 +89,7 @@ The best-matching passage also becomes the snippet in search results. The cost i
 - **Search results carry a snippet**, not the full document text.
 - **A 201 on upload means the document is searchable.**
 - **Client email is unique** (409 on duplicates). This is my assumption, as the spec doesn't say.
-- **Summaries are created on first request and stored**, so uploads never wait for an LLM.
+- **Summaries are created on first request and stored**, so uploads never wait for an LLM. This is the only feature that sends document text outside the service, to the Claude API, and only when a summary is requested. Without an API key it returns 503, and everything else works.
 - **Vector search is exact**, with no approximate index, so no close match is skipped. An index can be added if the data grows.
 
 ### Known limits
