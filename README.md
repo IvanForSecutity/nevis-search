@@ -1,12 +1,30 @@
 # nevis-search
 Nevis Home Assignment: an API for wealth advisors to store clients and their documents, and to search both.
 
+- [Live version](#live-version)
 - [Run it](#run-it)
 - [Try it](#try-it)
 - [Endpoints](#endpoints)
 - [Tests](#tests)
 - [Tech decisions](#tech-decisions)
 - [Design decisions](#design-decisions)
+
+## Live version
+
+The API runs at `https://nevis-search-689332053542.europe-west1.run.app`, on Google Cloud Run with a Neon Postgres database. Every request needs an API key, which I send separately:
+
+```bash
+API_KEY=paste-the-key-here
+```
+
+```bash
+curl 'https://nevis-search-689332053542.europe-west1.run.app/search?q=NevisWealth' -H "X-API-Key: $API_KEY"
+```
+
+- The [API description](https://nevis-search-689332053542.europe-west1.run.app/openapi.yaml) needs no key.
+- The first request after a quiet period can take about 20 seconds, because the service sleeps when nobody uses it.
+- It has no Claude API key, so summaries return 503. To try them, run the service locally with your own key.
+- Please add only made-up data, because everyone with the key can see it.
 
 ## Run it
 
