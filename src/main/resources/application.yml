@@ -1,0 +1,8 @@
+spring:
+  application:
+    name: nevis-search
+  # Matches the database in docker-compose.yml. Override with SPRING_DATASOURCE_* variables.
+  datasource:
+    url: jdbc:postgresql://localhost:5432/nevis
+    username: nevis
+    password: nevis
