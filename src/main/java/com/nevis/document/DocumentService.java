@@ -1,24 +1,50 @@
 package com.nevis.document;
 
+import com.nevis.client.ClientNotFoundException;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
 @Service
 public class DocumentService {
 
+    private final JdbcClient jdbc;
+
+    DocumentService(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
     /**
      * Saves the document and makes it searchable.
      *
-     * @throws com.nevis.client.ClientNotFoundException if there is no such client
+     * @throws ClientNotFoundException if there is no such client
      */
     Document create(UUID clientId, CreateDocumentRequest request) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        // Selecting from clients inserts nothing if the client doesn't exist.
+        return jdbc.sql("""
+                insert into documents (client_id, title, content)
+                select id, :title, :content from clients where id = :clientId
+                returning *""")
+                .param("clientId", clientId)
+                .param("title", request.title())
+                .param("content", request.content())
+                .query(DocumentService::toDocument)
+                .optional()
+                .orElseThrow(() -> new ClientNotFoundException(clientId));
     }
 
     /** @throws DocumentNotFoundException if this client has no such document */
     Document get(UUID clientId, UUID id) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        return jdbc.sql("select * from documents where id = :id and client_id = :clientId")
+                .param("id", id)
+                .param("clientId", clientId)
+                .query(DocumentService::toDocument)
+                .optional()
+                .orElseThrow(() -> new DocumentNotFoundException(id));
     }
 
     /**
@@ -34,5 +60,14 @@ public class DocumentService {
     /** Documents that match by meaning, keywords or the term list, best first. Each document appears once. */
     public List<DocumentMatch> search(String query, int limit) {
         return List.of(); // Not implemented yet. Doesn't throw, so client search keeps working.
+    }
+
+    private static Document toDocument(ResultSet row, int rowNumber) throws SQLException {
+        return new Document(
+                row.getObject("id", UUID.class),
+                row.getObject("client_id", UUID.class),
+                row.getString("title"),
+                row.getString("content"),
+                row.getObject("created_at", OffsetDateTime.class).toInstant());
     }
 }

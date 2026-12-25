@@ -4,7 +4,7 @@ import java.util.UUID;
 
 public class ClientNotFoundException extends RuntimeException {
 
-    ClientNotFoundException(UUID id) {
+    public ClientNotFoundException(UUID id) {
         super("Client " + id + " not found");
     }
 }
