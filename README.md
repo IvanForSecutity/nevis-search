@@ -1,2 +1,98 @@
 # nevis-search
 Nevis Home Assignment
+
+## Tech decisions
+
+| Choice | Why | Considered instead |
+| --- | --- | --- |
+| Java 25, Spring Boot 4.2 | Latest LTS. Spring Boot is quick to bootstrap and prototype with: validation, database access and test support are built in | Spark (the Java web framework): lighter, but those parts need wiring by hand, and its last release was in 2022 |
+| Postgres + pgvector | One database for data, keyword search and vector search. Uploads are transactional, with nothing to sync | Solr: stronger text search, but a second service to run, and documents would still need a primary copy elsewhere. Worth it with millions of documents that rarely change, or with heavy filtering |
+| `bge-small-en-v1.5`, running inside the service | No API key, documents never leave the service, about 23 ms per passage | Three larger local models (no better, see below) and hosted embedding APIs |
+| Plain SQL and Flyway | The search logic is SQL, so it stays visible | JPA/Hibernate: an extra mapping layer for a few simple tables, and most search queries would still be native SQL |
+| Claude, for summaries only | Search works without any LLM or API key | An LLM in the search path |
+
+## Design decisions
+
+### Document search combines three signals
+
+Searching "address proof" should find a utility bill, although the two share no words.
+
+1. **Meaning:** embeddings find passages that mean something similar, even with no words in common.
+2. **Keywords:** Postgres full-text search finds exact terms such as `INV-2291`.
+3. **Term list:** a short list of domain vocabulary, e.g. "proof of address → utility bill, council tax, bank statement".
+
+Examples from the test:
+
+| Query | Finds | Through |
+| --- | --- | --- |
+| who inherits the house | Last will and testament | Meaning |
+| sold the company | Solicitor's letter about a business sale | Meaning |
+| INV-2291 | Invoice INV-2291 | Keywords and meaning |
+| address proof | Electricity bill, council tax statement, bank statement | Term list |
+
+I tested this on 18 sample documents. The table shows how many queries found an expected document.
+
+| Setup | Successful queries (of 35) | "address proof" → utility bill |
+| --- | --- | --- |
+| bge-small alone | 27 | no |
+| bge-base alone | 22 | no |
+| arctic-embed-m alone | 26 | no |
+| mxbai-large (quantized) alone | 27 | no |
+| **bge-small + keywords + term list** | **31** | **yes** |
+
+**Choosing the threshold:** a document matches by meaning if its similarity score is at least 0.63 and within 0.04 of the best match. I picked these values on 20 of the queries, for the best balance of right and wrong documents with no results for unrelated queries. The other 15 were a check: the chosen setup found 19 of the 20 and 12 of the 15. Both values are configurable.
+
+No embedding model made the "address proof" link, and larger ones didn't help. None of the 15 unrelated queries (e.g. "quantum physics") returned anything with the chosen setup.
+
+The sample is small, and the term list was written after the queries, so treat these numbers as a direction, not a benchmark.
+
+### Why not an LLM in search
+
+Wealth management paperwork is a well-known domain with a limited, stable vocabulary. A term list covers the common cases, is predictable, and is easy to review and extend.
+
+If the list becomes the limit, the next step would be a fast, cheap decision model such as TypeSafe AI's Jev. It would map a query to one of the list's groups, e.g. "wage evidence" → proof of income. I left it out for now because it adds an external dependency and sends query text to a third party.
+
+### Data model
+
+A client has many documents, and a document is split into passages, because the embedding model reads at most 512 tokens at a time.
+
+| Table | Main columns | Notes |
+| --- | --- | --- |
+| `clients` | `id`, `first_name`, `last_name`, `email`, `description`, `social_links` | Unique email, ignoring case. A trigram index over name, email and description finds parts of words, so "NevisWealth" matches `john.doe@neviswealth.com` |
+| `documents` | `id`, `client_id`, `title`, `content`, `created_at`, `summary` | Belongs to a client. `summary` stays empty until first requested |
+| `document_passages` | `id`, `document_id`, `position`, `content`, `embedding`, `keywords` | Used only for search. `embedding` holds 384 numbers for meaning, `keywords` is the full-text index. Each passage includes the document title |
+
+The term list is a configuration file in the service, not a table.
+
+### Why documents are split into passages
+
+The simpler option is one embedding per document and no passages table. It suits short notes, but trust deeds and contracts run to many pages. One embedding has to average the whole text, so a single relevant paragraph gets lost.
+
+I compared both by padding the sample documents with neutral text. The table shows how many of the 35 queries found an expected document, using embeddings only. Each option had its own score thresholds, chosen on the same 20 queries as above.
+
+| Document length | One embedding per document | Split into passages |
+| --- | --- | --- |
+| About 550 words | 21 | 26 |
+| About 1,070 words | 8 | 26 |
+| About 2,100 words | 13 | 26 |
+
+The passages result doesn't change with length because the longer versions repeat the same neutral text. Real long documents would be harder.
+
+The best-matching passage also becomes the snippet in search results. The cost is one more table and a small text splitter.
+
+### API behaviour
+
+- **In search results, matching clients come first, then matching documents**, each ranked within its type. Their scores aren't comparable, so none are exposed.
+- **`limit` applies per type**, so many matching clients can't push out documents.
+- **Search results carry a snippet**, not the full document text.
+- **A 201 on upload means the document is searchable.**
+- **Client email is unique** (409 on duplicates). This is my assumption, as the spec doesn't say.
+- **Summaries are created on first request and stored**, so uploads never wait for an LLM.
+- **Vector search is exact**, with no approximate index, so no close match is skipped. An index can be added if the data grows.
+
+### Known limits
+
+- English only.
+- Some indirect queries still find nothing, e.g. "planning for dementia" → power of attorney.
+- Typos are only partly tolerated. In a test, 8 of 20 misspelled queries still found their document; spelled correctly, all 20 did.
+- Not included: update/delete, file uploads, typo correction, and limiting advisors to their own clients.
