@@ -1,6 +1,8 @@
 spring:
   application:
     name: nevis-search
+  jackson:
+    property-naming-strategy: SNAKE_CASE
   # Matches the database in docker-compose.yml. Override with SPRING_DATASOURCE_* variables.
   datasource:
     url: jdbc:postgresql://localhost:5432/nevis
