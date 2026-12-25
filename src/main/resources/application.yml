@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: nevis-search
+  config:
+    import: classpath:related-terms.yml
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+  # Matches the database in docker-compose.yml. Override with SPRING_DATASOURCE_* variables.
+  datasource:
+    url: jdbc:postgresql://localhost:5432/nevis
+    username: nevis
+    password: nevis
+
+# A document matches by meaning if its similarity to the query is at least min-similarity
+# and at most max-gap below the best match. The README explains how the values were chosen.
+document-search:
+  min-similarity: 0.63
+  max-gap: 0.04
+
+# Summaries need a Claude API key. Everything else works without it.
+summary:
+  api-key: ${ANTHROPIC_API_KEY:}
+  model: claude-opus-5-6
+
+# If set, every request needs this key in the X-API-Key header. Set it wherever others can reach the service.
+api-key: ${NEVIS_API_KEY:}

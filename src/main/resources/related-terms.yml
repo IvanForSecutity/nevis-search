@@ -1,0 +1,25 @@
+# Links what advisors search for to what the documents say.
+# If a query contains all words of one of the "queries", in any order, search also finds documents
+# that contain one of the "documents" phrases. Word endings don't matter: "bill" also matches "bills".
+document-search:
+  related-terms:
+    - queries: [proof of address, address proof, proof of residence, address verification]
+      documents: [utility bill, council tax, bank statement, tenancy agreement]
+    - queries: [proof of identity, identity check, identity verification, id document]
+      documents: [passport, driving licence, national identity card]
+    - queries: [proof of income, income verification]
+      documents: [payslip, tax return, employment contract]
+    - queries: [source of wealth, source of funds]
+      documents: [sale of shares, sale of business, inheritance, sale of property]
+    - queries: [estate planning]
+      documents: [will and testament, trust deed, power of attorney]
+    - queries: [risk tolerance, risk profile, risk appetite]
+      documents: [attitude to risk, risk questionnaire]
+    - queries: [retirement savings, retirement plan]
+      documents: [pension, annuity]
+    - queries: [home loan]
+      documents: [mortgage]
+    - queries: [life cover, death benefit]
+      documents: [life insurance, term assurance]
+    - queries: [advisor fees, adviser charges]
+      documents: [advisory fee, management charge]
