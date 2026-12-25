@@ -1,4 +1,4 @@
-package com.nevis.search;
+package com.nevis.client;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
 @Service
-class ClientService {
+public class ClientService {
 
     private final JdbcClient jdbc;
 
@@ -52,7 +52,7 @@ class ClientService {
      * Clients where every word of the query appears in the name, email or description, ignoring case.
      * Exact name or email matches come first, then partial name or email matches, then the rest.
      */
-    List<Client> search(String query, int limit) {
+    public List<Client> search(String query, int limit) {
         var words = List.of(query.strip().split("\\s+"));
         // One condition per word, because "ilike all (array)" can't use the trigram index.
         var everyWordMatches = IntStream.rangeClosed(1, words.size())

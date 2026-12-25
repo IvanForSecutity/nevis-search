@@ -1,4 +1,4 @@
-package com.nevis.search;
+package com.nevis.client;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

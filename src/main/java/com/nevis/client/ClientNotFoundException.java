@@ -1,8 +1,8 @@
-package com.nevis.search;
+package com.nevis.client;
 
 import java.util.UUID;
 
-class ClientNotFoundException extends RuntimeException {
+public class ClientNotFoundException extends RuntimeException {
 
     ClientNotFoundException(UUID id) {
         super("Client " + id + " not found");

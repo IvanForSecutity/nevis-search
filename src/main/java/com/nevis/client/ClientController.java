@@ -1,4 +1,4 @@
-package com.nevis.search;
+package com.nevis.client;
 
 import jakarta.validation.Valid;
 import java.net.URI;

@@ -2,6 +2,7 @@ package com.nevis.search;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.nevis.TestDatabase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

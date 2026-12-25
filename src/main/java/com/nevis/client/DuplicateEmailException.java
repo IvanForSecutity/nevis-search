@@ -1,6 +1,6 @@
-package com.nevis.search;
+package com.nevis.client;
 
-class DuplicateEmailException extends RuntimeException {
+public class DuplicateEmailException extends RuntimeException {
 
     DuplicateEmailException(String email) {
         super("A client with email " + email + " already exists");

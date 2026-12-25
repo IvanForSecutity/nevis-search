@@ -1,5 +1,6 @@
 package com.nevis.search;
 
+import com.nevis.client.ClientService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;

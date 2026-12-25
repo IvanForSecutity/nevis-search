@@ -1,4 +1,4 @@
-package com.nevis.search;
+package com.nevis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

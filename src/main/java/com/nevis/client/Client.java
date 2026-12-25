@@ -1,4 +1,4 @@
-package com.nevis.search;
+package com.nevis.client;
 
 import java.util.List;
 import java.util.UUID;
