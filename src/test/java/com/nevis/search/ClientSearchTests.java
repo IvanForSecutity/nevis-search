@@ -96,7 +96,9 @@ class ClientSearchTests {
     @ParameterizedTest
     @ValueSource(strings = {
             "/search", "/search?q=", "/search?q=%20", "/search?q=a&limit=0", "/search?q=a&limit=101",
-            "/search?q=a&limit=abc"
+            "/search?q=a&limit=abc",
+            "/search?q=%E2%80%83", // a Unicode space
+            "/search?q=%00"
     })
     void rejectsInvalidRequest(String uri) {
         assertThat(mvc.get().uri(java.net.URI.create(uri)).exchange())

@@ -1,8 +1,10 @@
 package com.nevis.search;
 
+import java.sql.SQLException;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -32,6 +34,15 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ProblemDetail handle(DuplicateEmailException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    /** Postgres can't store the NUL character in text. Any other violation is a bug on our side. */
+    @ExceptionHandler
+    ProblemDetail handle(DataIntegrityViolationException e) {
+        if (e.getMostSpecificCause() instanceof SQLException cause && "22021".equals(cause.getSQLState())) {
+            return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Text must not contain NUL characters");
+        }
+        return handle((Exception) e);
     }
 
     @ExceptionHandler

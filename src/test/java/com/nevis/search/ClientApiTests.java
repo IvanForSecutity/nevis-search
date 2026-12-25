@@ -91,6 +91,29 @@ class ClientApiTests {
     }
 
     @Test
+    void rejectsTextTheDatabaseCannotStore() {
+        var result = post("""
+                {"first_name": "John\\u0000", "last_name": "Doe", "email": "john@example.com"}""");
+
+        assertProblem(result, HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void rejectsBodyThatIsNotJson() {
+        var result = mvc.post().uri("/clients").contentType(MediaType.TEXT_PLAIN).content("John").exchange();
+
+        assertProblem(result, HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+    }
+
+    @Test
+    void createdClientIsSearchable() {
+        assertThat(post(JOHN)).hasStatus(HttpStatus.CREATED);
+
+        assertThat(mvc.get().uri("/search?q=NevisWealth").exchange()).bodyJson()
+                .extractingPath("$[*].client.email").asArray().containsExactly("john.doe@neviswealth.com");
+    }
+
+    @Test
     void getsClient() {
         var id = insertJohn();
 
