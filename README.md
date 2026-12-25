@@ -141,7 +141,7 @@ They cover the endpoints, validation and errors, and search with the real embedd
 | --- | --- | --- |
 | Java 25, Spring Boot 4.2 | Latest LTS. Spring Boot is quick to bootstrap and prototype with: validation, database access and test support are built in | Spark (the Java web framework): lighter, but those parts need wiring by hand, and its last release was in 2022 |
 | Postgres + pgvector | One database for data, keyword search and vector search. Uploads are transactional, with nothing to sync | Solr: stronger text search, but a second service to run, and documents would still need a primary copy elsewhere. Worth it with millions of documents that rarely change, or with heavy filtering |
-| `bge-small-en-v1.5`, running inside the service | No API key, documents never leave the service, about 23 ms per passage | Three larger local models (no better, see below) and hosted embedding APIs |
+| `bge-small-en-v1.5`, running inside the service | No API key, search sends nothing to other services, about 23 ms per passage | Three larger local models (no better, see below) and hosted embedding APIs |
 | Plain SQL and Flyway | The search logic is SQL, so it stays visible | JPA/Hibernate: an extra mapping layer for a few simple tables, and most search queries would still be native SQL |
 | Claude, for summaries only | Search works without any LLM or API key | An LLM in the search path |
 
@@ -228,7 +228,9 @@ The best-matching passage also becomes the snippet in search results. The cost i
 
 ### Known limits
 
+- No authentication: anyone who can reach the API can read and add data. That is fine locally, but not on a public server.
 - English only.
+- Documents are limited to 100,000 characters, because uploads wait until the text is searchable.
 - Some indirect queries still find nothing, e.g. "planning for dementia" → power of attorney.
 - Typos are only partly tolerated. In a test, 8 of 20 misspelled queries still found their document; spelled correctly, all 20 did.
 - Not included: update/delete, file uploads, typo correction, and limiting advisors to their own clients.

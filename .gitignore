@@ -28,3 +28,6 @@ target/
 
 # Local settings, such as API keys
 .env
+
+# IntelliJ
+.idea/

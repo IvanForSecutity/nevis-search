@@ -7,7 +7,7 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 class DocumentService {
@@ -15,11 +15,14 @@ class DocumentService {
     private final JdbcClient jdbc;
     private final DocumentSearch search;
     private final Summarizer summarizer;
+    private final TransactionTemplate transaction;
 
-    DocumentService(JdbcClient jdbc, DocumentSearch search, Summarizer summarizer) {
+    DocumentService(
+            JdbcClient jdbc, DocumentSearch search, Summarizer summarizer, TransactionTemplate transaction) {
         this.jdbc = jdbc;
         this.search = search;
         this.summarizer = summarizer;
+        this.transaction = transaction;
     }
 
     /**
@@ -27,10 +30,18 @@ class DocumentService {
      *
      * @throws ClientNotFoundException if there is no such client
      */
-    @Transactional
     Document create(UUID clientId, CreateDocumentRequest request) {
+        var passages = search.prepare(request.title(), request.content());
+        return transaction.execute(status -> {
+            var document = insert(clientId, request);
+            search.add(document, passages);
+            return document;
+        });
+    }
+
+    private Document insert(UUID clientId, CreateDocumentRequest request) {
         // Selecting from clients inserts nothing if the client doesn't exist.
-        var document = jdbc.sql("""
+        return jdbc.sql("""
                 insert into documents (client_id, title, content)
                 select id, :title, :content from clients where id = :clientId
                 returning *""")
@@ -40,8 +51,6 @@ class DocumentService {
                 .query(DocumentService::toDocument)
                 .optional()
                 .orElseThrow(() -> new ClientNotFoundException(clientId));
-        search.add(document);
-        return document;
     }
 
     /** @throws DocumentNotFoundException if this client has no such document */

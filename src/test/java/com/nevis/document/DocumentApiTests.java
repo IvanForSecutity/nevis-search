@@ -80,6 +80,16 @@ class DocumentApiTests {
     }
 
     @Test
+    void rejectsTooLongDocument() {
+        var result = post(clientId, """
+                {"title": "%s", "content": "%s"}""".formatted("x".repeat(501), "x".repeat(100_001)));
+
+        assertProblem(result, HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.errors[*].field").asArray()
+                .containsExactlyInAnyOrder("title", "content");
+    }
+
+    @Test
     void rejectsTextTheDatabaseCannotStore() {
         assertProblem(post(clientId, """
                 {"title": "Bill", "content": "Text\\u0000"}"""), HttpStatus.BAD_REQUEST);

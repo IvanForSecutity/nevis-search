@@ -8,7 +8,6 @@ info:
     Every error is returned as `application/problem+json` (RFC 9457).
 servers:
   - url: /
-# No API key yet. It will be added with the deployed version.
 security: []
 tags:
   - name: clients
@@ -138,7 +137,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Document"
         "400":
-          description: Malformed JSON, a missing or blank field, or the client id is not a UUID
+          description: Malformed JSON, a missing, blank or too long field, or the client id is not a UUID
           content:
             application/problem+json:
               schema:
@@ -366,10 +365,12 @@ components:
         title:
           type: string
           minLength: 1
+          maxLength: 500
           examples: ["Electricity bill, March"]
         content:
           type: string
           minLength: 1
+          maxLength: 100000
           description: Plain text
           examples: ["Utility bill issued by Northern Power to John Doe, 12 High Street, Leeds LS1 4AB."]
     Document:

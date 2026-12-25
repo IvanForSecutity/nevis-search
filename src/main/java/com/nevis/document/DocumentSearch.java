@@ -26,15 +26,23 @@ public class DocumentSearch {
         this.properties = properties;
     }
 
-    /** Makes a saved document searchable. */
-    void add(Document document) {
-        var passages = PassageSplitter.split(document.content());
+    record Passages(List<String> texts, List<String> embeddings) {
+    }
+
+    /** Takes seconds for long documents, so call it outside a transaction. */
+    Passages prepare(String title, String content) {
+        var passages = PassageSplitter.split(content);
         var embeddings = embeddingModel.embedAll(passages.stream()
-                        .map(passage -> TextSegment.from(document.title() + ". " + passage))
+                        .map(passage -> TextSegment.from(title + ". " + passage))
                         .toList())
                 .content().stream()
                 .map(embedding -> Arrays.toString(embedding.vector()))
                 .toList();
+        return new Passages(passages, embeddings);
+    }
+
+    /** Makes a saved document searchable. */
+    void add(Document document, Passages passages) {
         jdbc.sql("""
                 insert into document_passages (document_id, position, content, embedding, keywords)
                 select :documentId, position, content, embedding::vector,
@@ -43,8 +51,8 @@ public class DocumentSearch {
                      as passage (content, embedding, position)""")
                 .param("documentId", document.id())
                 .param("title", document.title())
-                .param("passages", passages.toArray(String[]::new))
-                .param("embeddings", embeddings.toArray(String[]::new))
+                .param("passages", passages.texts().toArray(String[]::new))
+                .param("embeddings", passages.embeddings().toArray(String[]::new))
                 .update();
     }
 
