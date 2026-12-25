@@ -8,7 +8,10 @@ info:
     Every error is returned as `application/problem+json` (RFC 9457).
 servers:
   - url: /
-security: []
+# The key is only needed if the service is configured with one.
+security:
+  - {}
+  - ApiKey: []
 tags:
   - name: clients
   - name: documents
@@ -51,6 +54,8 @@ paths:
                 errors:
                   - field: email
                     message: must be a well-formed email address
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "409":
           description: Another client already has this email, ignoring case
           content:
@@ -94,6 +99,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
           description: No such client
           content:
@@ -149,6 +156,8 @@ paths:
                 errors:
                   - field: title
                     message: must not be blank
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
           description: No such client
           content:
@@ -194,6 +203,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
           description: This client has no such document
           content:
@@ -234,6 +245,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "404":
           description: This client has no such document
           content:
@@ -243,7 +256,7 @@ paths:
         "500":
           $ref: "#/components/responses/UnexpectedError"
         "503":
-          description: The summary could not be written right now. Try again later.
+          description: The summary could not be written right now, or the service has no Claude API key
           content:
             application/problem+json:
               schema:
@@ -300,10 +313,27 @@ paths:
                 errors:
                   - field: q
                     message: must not be blank
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "500":
           $ref: "#/components/responses/UnexpectedError"
 components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
   responses:
+    Unauthorized:
+      description: The service requires an API key, and it is missing or wrong
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            title: Unauthorized
+            status: 401
+            detail: The X-API-Key header is missing or wrong
     UnexpectedError:
       description: Unexpected error
       content:
@@ -318,10 +348,12 @@ components:
         first_name:
           type: string
           minLength: 1
+          maxLength: 200
           examples: [John]
         last_name:
           type: string
           minLength: 1
+          maxLength: 200
           examples: [Doe]
         email:
           type: string
@@ -329,12 +361,15 @@ components:
           examples: [john.doe@neviswealth.com]
         description:
           type: [string, "null"]
+          maxLength: 5000
           examples: ["Retired teacher, interested in low-risk funds"]
         social_links:
           type: [array, "null"]
+          maxItems: 20
           items:
             type: string
             minLength: 1
+            maxLength: 2000
           examples:
             - [https://www.linkedin.com/in/johndoe]
     Client:
@@ -370,7 +405,7 @@ components:
         content:
           type: string
           minLength: 1
-          maxLength: 100000
+          maxLength: 20000
           description: Plain text
           examples: ["Utility bill issued by Northern Power to John Doe, 12 High Street, Leeds LS1 4AB."]
     Document:

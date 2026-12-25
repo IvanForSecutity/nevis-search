@@ -87,6 +87,19 @@ class ClientApiTests {
     }
 
     @Test
+    void rejectsTooLongFields() {
+        var link = "\"https://example.com\",";
+        var result = post("""
+                {"first_name": "%s", "last_name": "%s", "email": "%s@example.com", "description": "%s",
+                 "social_links": ["%s", %s "https://example.com"]}""".formatted("x".repeat(201), "x".repeat(201),
+                "x".repeat(5_000), "x".repeat(5_001), "x".repeat(2_001), link.repeat(19)));
+
+        assertProblem(result, HttpStatus.BAD_REQUEST);
+        assertThat(result).bodyJson().extractingPath("$.errors[*].field").asArray().containsExactlyInAnyOrder(
+                "first_name", "last_name", "email", "description", "social_links", "social_links[0]");
+    }
+
+    @Test
     void rejectsMalformedJson() {
         assertProblem(post("{not json"), HttpStatus.BAD_REQUEST);
     }

@@ -9,4 +9,5 @@ WORKDIR /app
 COPY --from=build /build/target/*.jar app.jar
 USER nobody
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# By default Java uses a quarter of the memory, which is too little for the embedding model in a 1 GB container.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=50", "-jar", "app.jar"]

@@ -17,6 +17,10 @@ document-search:
   min-similarity: 0.63
   max-gap: 0.04
 
-# Summaries need an API key in the ANTHROPIC_API_KEY variable. Everything else works without it.
+# Summaries need a Claude API key. Everything else works without it.
 summary:
+  api-key: ${ANTHROPIC_API_KEY:}
   model: claude-opus-5-6
+
+# If set, every request needs this key in the X-API-Key header. Set it wherever others can reach the service.
+api-key: ${NEVIS_API_KEY:}

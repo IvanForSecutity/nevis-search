@@ -23,14 +23,23 @@ class ClaudeSummarizer implements Summarizer {
 
     private final AnthropicClient claude;
     private final String model;
+    private final String apiKey;
 
-    ClaudeSummarizer(AnthropicClient claude, @Value("${summary.model}") String model) {
+    ClaudeSummarizer(
+            AnthropicClient claude,
+            @Value("${summary.model}") String model,
+            @Value("${summary.api-key}") String apiKey) {
         this.claude = claude;
         this.model = model;
+        this.apiKey = apiKey;
     }
 
     @Override
     public String summarize(String title, String content) {
+        // The SDK would send the document even without a key.
+        if (apiKey.isBlank()) {
+            throw new SummaryUnavailableException(new IllegalStateException("ANTHROPIC_API_KEY is not set"));
+        }
         var request = MessageCreateParams.builder()
                 .model(model)
                 .maxTokens(16_000) // includes thinking, so much more than a summary needs

@@ -3,6 +3,7 @@ package com.nevis.document;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -19,6 +20,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 class ClaudeSummarizerTests {
 
     HttpServer server;
+    AnthropicClient claude;
     ClaudeSummarizer summarizer;
     int status = 200;
     String response;
@@ -36,12 +38,12 @@ class ClaudeSummarizerTests {
             exchange.close();
         });
         server.start();
-        var claude = AnthropicOkHttpClient.builder()
+        claude = AnthropicOkHttpClient.builder()
                 .baseUrl("http://localhost:" + server.getAddress().getPort())
                 .apiKey("test")
                 .maxRetries(0)
                 .build();
-        summarizer = new ClaudeSummarizer(claude, "test-model");
+        summarizer = new ClaudeSummarizer(claude, "test-model", "test");
     }
 
     @AfterEach
@@ -55,6 +57,15 @@ class ClaudeSummarizerTests {
 
         assertThat(summarizer.summarize("Bill, March", "Amount due 84.20 GBP")).isEqualTo("A short bill.");
         assertThat(receivedRequest).contains("test-model", "Bill, March", "Amount due 84.20 GBP");
+    }
+
+    @Test
+    void sendsNothingWithoutAnApiKey() {
+        response = message("end_turn", "A short bill.");
+        summarizer = new ClaudeSummarizer(claude, "test-model", "");
+
+        assertUnavailable();
+        assertThat(receivedRequest).isNull();
     }
 
     @ParameterizedTest

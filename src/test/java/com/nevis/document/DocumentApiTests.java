@@ -82,7 +82,7 @@ class DocumentApiTests {
     @Test
     void rejectsTooLongDocument() {
         var result = post(clientId, """
-                {"title": "%s", "content": "%s"}""".formatted("x".repeat(501), "x".repeat(100_001)));
+                {"title": "%s", "content": "%s"}""".formatted("x".repeat(501), "x".repeat(20_001)));
 
         assertProblem(result, HttpStatus.BAD_REQUEST);
         assertThat(result).bodyJson().extractingPath("$.errors[*].field").asArray()

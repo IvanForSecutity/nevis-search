@@ -20,6 +20,7 @@ The API is ready at `http://localhost:8080` when the log says `Started NevisSear
 
 - **Other ports:** set `APP_PORT` or `DB_PORT`, e.g. `APP_PORT=8081 docker compose up --build`.
 - **Summaries (optional):** they need a Claude API key. Put `ANTHROPIC_API_KEY=your-key` in a file named `.env` in this folder. Everything else works without it.
+- **API key (optional):** set `NEVIS_API_KEY` the same way to require it on every request, in the `X-API-Key` header. Without it the API is open, which is fine locally.
 - **Start over with an empty database:** `docker compose down -v`.
 
 ## Try it
@@ -123,7 +124,13 @@ Errors use one format, `application/problem+json`:
 | `GET /clients/{id}/documents/{document_id}/summary` | Get a short summary, written by Claude | 400, 404, 503 if unavailable |
 | `GET /search?q=&limit=` | Search clients and documents. `limit` is 1 to 100 per type, 10 by default | 400 |
 
-The full API description is in [openapi.yaml](src/main/resources/static/openapi.yaml). The running service also serves it at `http://localhost:8080/openapi.yaml`, and you can open it in [Swagger Editor](https://editor.swagger.io).
+If the service is configured with an API key, every endpoint also returns 401 when the `X-API-Key` header is missing or wrong:
+
+```bash
+curl 'localhost:8080/search?q=NevisWealth' -H 'X-API-Key: your-key'
+```
+
+The full API description is in [openapi.yaml](src/main/resources/static/openapi.yaml). The running service also serves it at `http://localhost:8080/openapi.yaml`, without a key, and you can open it in [Swagger Editor](https://editor.swagger.io).
 
 ## Tests
 
@@ -223,14 +230,14 @@ The best-matching passage also becomes the snippet in search results. The cost i
 - **Search results carry a snippet**, not the full document text.
 - **A 201 on upload means the document is searchable.**
 - **Client email is unique** (409 on duplicates). This is my assumption, as the spec doesn't say.
-- **Summaries are created on first request and stored**, so uploads never wait for an LLM. This is the only feature that sends document text outside the service, to the Claude API, and only when a summary is requested. Without an API key it returns 503, and everything else works.
+- **Summaries are created on first request and stored**, so uploads never wait for an LLM. This is the only feature that sends document text outside the service, to the Claude API, and only when a summary is requested. Without a Claude API key it sends nothing and returns 503, and everything else works.
 - **Vector search is exact**, with no approximate index, so no close match is skipped. An index can be added if the data grows.
 
 ### Known limits
 
-- No authentication: anyone who can reach the API can read and add data. That is fine locally, but not on a public server.
+- One shared API key, and it is optional. There are no user accounts, so everyone with the key can see all clients.
 - English only.
-- Documents are limited to 100,000 characters, because uploads wait until the text is searchable.
+- Documents are limited to 20,000 characters (about 10 pages), because uploads wait until the text is searchable.
 - Some indirect queries still find nothing, e.g. "planning for dementia" → power of attorney.
 - Typos are only partly tolerated. In a test, 8 of 20 misspelled queries still found their document; spelled correctly, all 20 did.
 - Not included: update/delete, file uploads, typo correction, and limiting advisors to their own clients.
