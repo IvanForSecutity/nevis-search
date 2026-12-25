@@ -2,6 +2,8 @@ package com.nevis.error;
 
 import com.nevis.client.ClientNotFoundException;
 import com.nevis.client.DuplicateEmailException;
+import com.nevis.document.DocumentNotFoundException;
+import com.nevis.document.SummaryUnavailableException;
 import java.sql.SQLException;
 import java.util.List;
 import org.slf4j.Logger;
@@ -31,6 +33,17 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ProblemDetail handle(ClientNotFoundException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail handle(DocumentNotFoundException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail handle(SummaryUnavailableException e) {
+        log.warn("Could not write a summary", e);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
     }
 
     @ExceptionHandler

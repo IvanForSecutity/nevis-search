@@ -3,7 +3,7 @@ info:
   title: Nevis Search API
   version: 1.0.0
   description: |
-    Create clients and search them. Document endpoints will be added next.
+    Create clients, add documents to them, and search both.
 
     Every error is returned as `application/problem+json` (RFC 9457).
 servers:
@@ -12,6 +12,7 @@ servers:
 security: []
 tags:
   - name: clients
+  - name: documents
   - name: search
 paths:
   /clients:
@@ -106,14 +107,161 @@ paths:
                 detail: Client 019b54a0-7c1e-7a3b-9f7e-2d1c5b8a4e10 not found
         "500":
           $ref: "#/components/responses/UnexpectedError"
+  /clients/{id}/documents:
+    post:
+      tags: [documents]
+      operationId: createDocument
+      summary: Add a document to a client
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDocumentRequest"
+      responses:
+        "201":
+          description: Document saved. It can be found by search straight away.
+          headers:
+            Location:
+              description: Path of the new document
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+        "400":
+          description: Malformed JSON, a missing or blank field, or the client id is not a UUID
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+              example:
+                title: Bad Request
+                status: 400
+                detail: Validation failed
+                errors:
+                  - field: title
+                    message: must not be blank
+        "404":
+          description: No such client
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "415":
+          description: The request body is not JSON
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          $ref: "#/components/responses/UnexpectedError"
+  /clients/{id}/documents/{document_id}:
+    get:
+      tags: [documents]
+      operationId: getDocument
+      summary: Get a document with its full content
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: document_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+        "400":
+          description: An id is not a UUID
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: This client has no such document
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          $ref: "#/components/responses/UnexpectedError"
+  /clients/{id}/documents/{document_id}/summary:
+    get:
+      tags: [documents]
+      operationId: getDocumentSummary
+      summary: Get a short summary of a document
+      description: The summary is written on the first request and stored, so later requests are fast.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: document_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentSummary"
+        "400":
+          description: An id is not a UUID
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: This client has no such document
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          $ref: "#/components/responses/UnexpectedError"
+        "503":
+          description: The summary could not be written right now. Try again later.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /search:
     get:
       tags: [search]
       operationId: search
-      summary: Search clients
+      summary: Search clients and documents
       description: |
+        Matching clients come first, then matching documents.
+
         A client matches if every word of the query appears in the name, email or description, ignoring case.
         Exact name or email matches come first, then partial name or email matches, then description matches.
+
+        A document matches by meaning, by keywords, or through a list of related terms, so "address proof"
+        also finds utility bills. Each document appears once, best match first.
       parameters:
         - name: q
           in: query
@@ -133,7 +281,7 @@ paths:
             default: 10
       responses:
         "200":
-          description: Matching results, best first. Empty if nothing matches.
+          description: Matching clients, then matching documents. Empty if nothing matches.
           content:
             application/json:
               schema:
@@ -211,7 +359,52 @@ components:
           description: Empty if none were given
           items:
             type: string
+    CreateDocumentRequest:
+      type: object
+      required: [title, content]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          examples: ["Electricity bill, March"]
+        content:
+          type: string
+          minLength: 1
+          description: Plain text
+          examples: ["Utility bill issued by Northern Power to John Doe, 12 High Street, Leeds LS1 4AB."]
+    Document:
+      type: object
+      required: [id, client_id, title, content, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        client_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        content:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    DocumentSummary:
+      type: object
+      required: [summary]
+      properties:
+        summary:
+          type: string
     SearchHit:
+      oneOf:
+        - $ref: "#/components/schemas/ClientHit"
+        - $ref: "#/components/schemas/DocumentHit"
+      discriminator:
+        propertyName: type
+        mapping:
+          client: "#/components/schemas/ClientHit"
+          document: "#/components/schemas/DocumentHit"
+    ClientHit:
       type: object
       required: [type, client]
       properties:
@@ -220,6 +413,32 @@ components:
           enum: [client]
         client:
           $ref: "#/components/schemas/Client"
+    DocumentHit:
+      type: object
+      required: [type, document, snippet]
+      properties:
+        type:
+          type: string
+          enum: [document]
+        document:
+          type: object
+          description: The document without its content
+          required: [id, client_id, title, created_at]
+          properties:
+            id:
+              type: string
+              format: uuid
+            client_id:
+              type: string
+              format: uuid
+            title:
+              type: string
+            created_at:
+              type: string
+              format: date-time
+        snippet:
+          type: string
+          description: The passage of the document that matched best
     Problem:
       type: object
       required: [title, status]
