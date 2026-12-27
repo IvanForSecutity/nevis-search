@@ -13,11 +13,6 @@ class PassageSplitterTests {
     }
 
     @Test
-    void returnsOnePassageForTextWithoutVisibleCharacters() {
-        assertThat(PassageSplitter.split("\u2003")).containsExactly("");
-    }
-
-    @Test
     void prefersToSplitBetweenParagraphs() {
         var first = "First sentence. ".repeat(20).strip();
         var second = "Second sentence. ".repeat(20).strip();

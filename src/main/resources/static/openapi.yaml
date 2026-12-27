@@ -66,6 +66,8 @@ paths:
                 title: Conflict
                 status: 409
                 detail: A client with email john.doe@neviswealth.com already exists
+        "413":
+          $ref: "#/components/responses/TooLarge"
         "415":
           description: The request body is not JSON
           content:
@@ -164,6 +166,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/TooLarge"
         "415":
           description: The request body is not JSON
           content:
@@ -334,6 +338,12 @@ components:
             title: Unauthorized
             status: 401
             detail: The X-API-Key header is missing or wrong
+    TooLarge:
+      description: The request body is larger than 500 KB
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
     UnexpectedError:
       description: Unexpected error
       content:

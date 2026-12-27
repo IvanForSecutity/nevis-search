@@ -27,6 +27,13 @@ import tools.jackson.databind.json.JsonMapper;
 @Import(TestDatabase.class)
 class DocumentSearchTests {
 
+    static final String FILLER = """
+            Personal data is processed in line with applicable data protection law. We keep records for as long \
+            as we are required to do so and restrict access to people who need it for their work. Requests \
+            should be sent to the data protection officer at our registered office.
+
+            """;
+
     @Autowired
     MockMvcTester mvc;
 
@@ -81,6 +88,14 @@ class DocumentSearchTests {
     }
 
     @Test
+    void leavesOutDocumentsMuchLessSimilarThanTheBestOne() {
+        upload("Company accounts", "The company made a profit of 80,000 GBP last year.");
+
+        // Without the solicitor's letter, the accounts would be similar enough.
+        assertFindsDocuments(search("selling a business"), "Letter from solicitor, business sale");
+    }
+
+    @Test
     void searchesTitles() {
         upload("Zebra folder", "Nothing special here.");
 
@@ -101,12 +116,7 @@ class DocumentSearchTests {
 
     @Test
     void returnsALongDocumentOnceWithItsBestPassage() {
-        var filler = """
-                Personal data is processed in line with applicable data protection law. We keep records for as long \
-                as we are required to do so and restrict access to people who need it for their work. Requests \
-                should be sent to the data protection officer at our registered office.
-
-                """.repeat(12);
+        var filler = FILLER.repeat(12);
         upload("Yearly letter", filler + "Early repayment charges apply to the mortgage.\n\n" + filler);
 
         // The title belongs to every passage, so every passage matches.
@@ -117,6 +127,15 @@ class DocumentSearchTests {
         assertThat(result).bodyJson().extractingPath("$[0].snippet").asString()
                 .contains("Early repayment charges")
                 .hasSizeLessThan(filler.length());
+    }
+
+    @Test
+    void showsTheBestOfSeveralMatchingPassages() {
+        upload("Yearly letter", "This page does not cover your mortgage.\n\n" + FILLER.repeat(3)
+                + "The mortgage balance is 240,000 GBP. The mortgage rate is fixed until 2029.");
+
+        assertThat(search("mortgage")).bodyJson().extractingPath("$[0].snippet").asString()
+                .contains("mortgage balance");
     }
 
     @Test
