@@ -23,7 +23,7 @@ curl 'https://nevis-search-689332053542.europe-west1.run.app/search?q=NevisWealt
 
 - The [API description](https://nevis-search-689332053542.europe-west1.run.app/openapi.yaml) needs no key.
 - The first request after a quiet period can take about 20 seconds, because the service sleeps when nobody uses it.
-- It has no Claude API key, so summaries return 503. To try them, run the service locally with your own key.
+- Summaries work here too. Requesting one sends the document to the Claude API.
 - Please add only made-up data, because everyone with the key can see it.
 
 ## Run it
