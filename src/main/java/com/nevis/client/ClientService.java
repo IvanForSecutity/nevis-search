@@ -1,5 +1,6 @@
 package com.nevis.client;
 
+import com.nevis.error.NotFoundException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
@@ -39,13 +40,13 @@ public class ClientService {
         }
     }
 
-    /** @throws ClientNotFoundException if there is no such client */
-    Client get(UUID id) {
+    /** @throws NotFoundException if there is no such client */
+    public Client get(UUID id) {
         return jdbc.sql("select * from clients where id = :id")
                 .param("id", id)
                 .query(ClientService::toClient)
                 .optional()
-                .orElseThrow(() -> new ClientNotFoundException(id));
+                .orElseThrow(() -> new NotFoundException("Client", id));
     }
 
     /**

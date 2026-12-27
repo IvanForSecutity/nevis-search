@@ -12,7 +12,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
-/** Finds documents by meaning, keywords and related terms. The README explains why it needs all three. */
+/** Finds documents by meaning, keywords and related terms. DECISIONS.md explains why it needs all three. */
 @Service
 public class DocumentSearch {
 
@@ -20,10 +20,22 @@ public class DocumentSearch {
     private final EmbeddingModel embeddingModel;
     private final DocumentSearchProperties properties;
 
+    /** Every query of the term list, paired with every phrase it is related to. */
+    private final List<String> relatedQueries = new ArrayList<>();
+    private final List<String> relatedPhrases = new ArrayList<>();
+
     DocumentSearch(JdbcClient jdbc, EmbeddingModel embeddingModel, DocumentSearchProperties properties) {
         this.jdbc = jdbc;
         this.embeddingModel = embeddingModel;
         this.properties = properties;
+        for (var related : properties.relatedTerms()) {
+            for (var query : related.queries()) {
+                for (var phrase : related.documents()) {
+                    relatedQueries.add(query);
+                    relatedPhrases.add(phrase);
+                }
+            }
+        }
     }
 
     record Passages(List<String> texts, List<String> embeddings) {
@@ -61,17 +73,6 @@ public class DocumentSearch {
      * Passages that contain all words of the query, or a phrase related to it, come before those that are only similar.
      */
     public List<DocumentMatch> search(String query, int limit) {
-        // Every query of the term list, paired with every phrase it is related to.
-        var relatedQueries = new ArrayList<String>();
-        var relatedPhrases = new ArrayList<String>();
-        for (var related : properties.relatedTerms()) {
-            for (var relatedQuery : related.queries()) {
-                for (var phrase : related.documents()) {
-                    relatedQueries.add(relatedQuery);
-                    relatedPhrases.add(phrase);
-                }
-            }
-        }
         return jdbc.sql("""
                 with query as (
                     select :embedding::vector as embedding,

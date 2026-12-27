@@ -59,6 +59,18 @@ class DocumentSummaryTests {
     }
 
     @Test
+    void keepsTheSummaryThatWasStoredFirst() {
+        when(summarizer.summarize("Bill", "Text")).thenAnswer(call -> {
+            // Another request finishes while this one is still waiting for its summary.
+            jdbc.sql("update documents set summary = 'First.' where id = ?").param(documentId).update();
+            return "Second.";
+        });
+
+        assertSummary(summary(documentId), "First.");
+        assertSummary(summary(documentId), "First.");
+    }
+
+    @Test
     void failsIfTheSummaryIsUnavailableAndWorksLater() {
         when(summarizer.summarize("Bill", "Text"))
                 .thenThrow(new SummaryUnavailableException(new RuntimeException("secret detail")))

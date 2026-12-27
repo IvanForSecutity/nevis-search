@@ -1,6 +1,10 @@
 package com.nevis.document;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import com.nevis.TestDatabase;
 import java.util.UUID;
@@ -15,6 +19,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -32,6 +37,9 @@ class DocumentApiTests {
 
     @Autowired
     JdbcClient jdbc;
+
+    @MockitoSpyBean
+    DocumentSearch search;
 
     UUID clientId;
 
@@ -90,15 +98,30 @@ class DocumentApiTests {
     }
 
     @Test
-    void rejectsTextTheDatabaseCannotStore() {
+    void acceptsTheLargestDocumentWithEveryCharacterEscaped() {
+        assertThat(post(clientId, """
+                {"title": "%s", "content": "%s"}""".formatted("\\u00e9".repeat(500), "\\u00e9".repeat(20_000))))
+                .hasStatus(HttpStatus.CREATED);
+    }
+
+    @Test
+    void rejectsTooLargeRequest() {
         assertProblem(post(clientId, """
-                {"title": "Bill", "content": "Text\\u0000"}"""), HttpStatus.BAD_REQUEST);
+                {"title": "Bill", "content": "%s"}""".formatted("x".repeat(600_000))), HttpStatus.CONTENT_TOO_LARGE);
+    }
+
+    @Test
+    void savesNothingIfTheDocumentCannotBeMadeSearchable() {
+        doThrow(new IllegalStateException()).when(search).add(any(), any());
+
+        assertProblem(post(clientId, BILL), HttpStatus.INTERNAL_SERVER_ERROR);
         assertThat(jdbc.sql("select count(*) from documents").query(Integer.class).single()).isZero();
     }
 
     @Test
-    void rejectsDocumentForUnknownClient() {
+    void rejectsDocumentForUnknownClientBeforeTheSlowPart() {
         assertProblem(post(UUID.randomUUID(), BILL), HttpStatus.NOT_FOUND);
+        verify(search, never()).prepare(any(), any());
     }
 
     @Test

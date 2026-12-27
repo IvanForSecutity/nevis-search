@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * Splits text into short passages. The embedding model could read about four times more at once, but in longer
- * passages a single relevant sentence gets lost. The README has the comparison.
+ * passages a single relevant sentence gets lost. DECISIONS.md has the comparison.
  */
 final class PassageSplitter {
 
@@ -23,9 +23,7 @@ final class PassageSplitter {
             passages.add(rest.substring(0, end).strip());
             rest = rest.substring(end).strip();
         }
-        if (!rest.isEmpty() || passages.isEmpty()) {
-            passages.add(rest);
-        }
+        passages.add(rest);
         return passages;
     }
 

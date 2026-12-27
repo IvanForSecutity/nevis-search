@@ -5,6 +5,8 @@ spring:
     import: classpath:related-terms.yml
   jackson:
     property-naming-strategy: SNAKE_CASE
+    # In bytes. Stops reading larger requests, so they can't fill the memory. The largest valid one is about 270 KB.
+    factory.constraints.read.max-document-length: 500000
   # Matches the database in docker-compose.yml. Override with SPRING_DATASOURCE_* variables.
   datasource:
     url: jdbc:postgresql://localhost:5432/nevis
@@ -12,7 +14,7 @@ spring:
     password: nevis
 
 # A document matches by meaning if its similarity to the query is at least min-similarity
-# and at most max-gap below the best match. The README explains how the values were chosen.
+# and at most max-gap below the best match. DECISIONS.md explains how the values were chosen.
 document-search:
   min-similarity: 0.63
   max-gap: 0.04
